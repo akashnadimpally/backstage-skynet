@@ -11,6 +11,7 @@ app:
         config:
           path: /
 
+
 organization:
   name: My Company
 
@@ -86,9 +87,23 @@ techdocs:
 
 auth:
   # see https://backstage.io/docs/auth/ to learn about auth providers
+  environment: development
   providers:
     # See https://backstage.io/docs/auth/guest/provider
     guest: {}
+    github:
+      development:
+        clientId: ${AUTH_GITHUB_CLIENT_ID}
+        clientSecret: ${AUTH_GITHUB_CLIENT_SECRET}
+        # optional Enterprise / SAML configuration:
+        # enterpriseInstanceUrl: https://github.mycompany.com
+        signIn:
+          resolvers:
+            # Issues a Backstage user identity matching the GitHub username even if not in catalog or without public email
+            - resolver: usernameMatchingUserEntityName
+              dangerouslyAllowSignInWithoutUserInCatalog: true
+            - resolver: userIdMatchingUserEntityAnnotation
+              dangerouslyAllowSignInWithoutUserInCatalog: true
   # see https://backstage.io/docs/ai/mcp-actions#client-id-metadata-documents
   # to learn more about client id metadata documents
   clientIdMetadataDocuments:

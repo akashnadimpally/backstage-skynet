@@ -7,11 +7,13 @@ metadata:
 spec:
   memberOf: [guests]
 ---
-# https://backstage.io/docs/features/software-catalog/descriptor-format#kind-group
+# https://backstage.io/docs/features/software-catalog/descriptor-format#kind-user
 apiVersion: backstage.io/v1alpha1
-kind: Group
+kind: User
 metadata:
-  name: guests
+  name: akashnadimpally
 spec:
-  type: team
-  children: []
+  profile:
+    displayName: Akash Nadimpally
+  memberOf: [guests]
+
