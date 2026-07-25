@@ -5,6 +5,12 @@ ENV_FILE=".env"
 KEY_NAME="POSTGRES_PASSWORD"
 PASSWORD_LENGTH=32
 
+# ── Free ports 3000 and 7007 before starting ──────────────────────────────────
+echo "Freeing ports 3000 and 7007..."
+lsof -ti:3000,7007 | xargs kill -9 2>/dev/null || true
+sleep 1
+# ─────────────────────────────────────────────────────────────────────────────
+
 # Condition: Check if the .env file already exists
 if [ -f "$ENV_FILE" ]; then
     echo "The ${ENV_FILE} file already exists. Skipping password generation."

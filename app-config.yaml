@@ -5,6 +5,10 @@ app:
   # Enable all packages by default, this will discover packages from packages/app/package.json
   packages: all
 
+  # GitHub organization for the org overview dashboard
+  github:
+    org: ${GITHUB_ORG}
+
   extensions:
     # Configure the catalog index page to be the root page, this is normally mounted on /catalog
     - page:catalog:
@@ -14,6 +18,10 @@ app:
 
 organization:
   name: My Company
+
+# GitHub organization for the org overview dashboard (also set under app.github.org for frontend access)
+github:
+  org: ${GITHUB_ORG}
 
 backend:
   # Used for enabling authentication, secret is shared by all backend plugins
@@ -66,13 +74,14 @@ integrations:
     #   apiBaseUrl: https://ghe.example.net/api/v3
     #   token: ${GHE_TOKEN}
 
-### Example for how to add a proxy endpoint for the frontend.
-### A typical reason to do this is to handle HTTPS and CORS for internal services.
-# proxy:
-#   endpoints:
-#     '/test':
-#       target: 'https://example.com'
-#       changeOrigin: true
+proxy:
+  endpoints:
+    '/github/api':
+      target: 'https://api.github.com'
+      changeOrigin: true
+      headers:
+        Authorization: 'Bearer ${GITHUB_TOKEN}'
+        Accept: 'application/vnd.github.v3+json'
 
 # Reference documentation http://backstage.io/docs/features/techdocs/configuration
 # Note: After experimenting with basic setup, use CI/CD to generate docs
@@ -150,6 +159,13 @@ catalog:
     ## Uncomment these lines to add an example org
     # - type: url
     #   target: https://github.com/backstage/backstage/blob/master/packages/catalog-model/examples/acme-corp.yaml
+    #   rules:
+    #     - allow: [User, Group]
+
+    ## GitHub org discovery — auto-ingests users and groups from your GitHub org
+    ## Uncomment when ready (requires GITHUB_TOKEN with read:org scope)
+    # - type: github-org
+    #   target: https://github.com/${GITHUB_ORG}
     #   rules:
     #     - allow: [User, Group]
 
