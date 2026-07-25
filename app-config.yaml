@@ -146,6 +146,12 @@ catalog:
       rules:
         - allow: [Template]
 
+    # GitHub Repository Template
+    - type: file
+      target: ../../templates/github-repo-template/template.yaml
+      rules:
+        - allow: [Template]
+
     # Local example organizational data
     - type: file
       target: ../../examples/org.yaml
