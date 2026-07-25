@@ -1,0 +1,42 @@
+version: '3.8'
+
+services:
+  # Backstage Backend Service (API & Catalog Backend)
+  backstage-backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.linux
+    container_name: backstage-backend
+    restart: unless-stopped
+    command: ["node", "packages/backend"]
+    ports:
+      - "7007:7007"
+    environment:
+      - NODE_ENV=development
+      - PORT=7007
+      - BACKEND_BASE_URL=http://localhost:7007
+      - APP_BASE_URL=http://localhost:3000
+      - GITHUB_TOKEN=${GITHUB_TOKEN:-}
+      - GITHUB_ORG=${GITHUB_ORG:-}
+    volumes:
+      - ./app-config.yaml:/app/app-config.yaml:ro
+      - ./examples:/app/examples:ro
+      - ./templates:/app/templates:ro
+
+  # Backstage Frontend Service (Web App UI)
+  backstage-frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.linux
+    container_name: backstage-frontend
+    restart: unless-stopped
+    command: ["yarn", "workspace", "app", "start"]
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=development
+      - PORT=3000
+      - APP_BASE_URL=http://localhost:3000
+      - BACKEND_BASE_URL=http://localhost:7007
+    depends_on:
+      - backstage-backend

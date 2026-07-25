@@ -1,0 +1,61 @@
+version: '3.8'
+
+# ======================================================================
+# docker-compose.linux.yml — Backstage on Linux containers
+#
+# Services: backstage-backend, backstage-frontend
+#
+# Usage:
+#   # First build outside Docker (required by the backend Dockerfile):
+#   yarn install --immutable
+#   yarn tsc
+#   yarn build:backend
+#   yarn workspace app build
+#
+#   docker compose -f docker-compose.linux.yml up --build
+# ======================================================================
+
+services:
+  # -------------- Backstage Backend (API, Catalog, Scaffolder) ---------------
+  backstage-backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend.linux
+    image: backstage-backend:linux
+    container_name: backstage-backend
+    restart: unless-stopped
+    ports:
+      - "7007:7007"
+    environment:
+      NODE_ENV: production
+      NODE_OPTIONS: "--no-node-snapshot"
+      # Provide your secrets via a .env file or CI/CD secrets
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      GITHUB_ORG: ${GITHUB_ORG:-}
+      POSTGRES_HOST: ${POSTGRES_HOST:-host.docker.internal}
+      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+      POSTGRES_USER: ${POSTGRES_USER:-backstage}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+    volumes:
+      - ./app-config.yaml:/app/app-config.yaml:ro
+      - ./app-config.production.yaml:/app/app-config.production.yaml:ro
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:7007/healthcheck"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  # -------------- Backstage Frontend (nginx static SPA) ---------------------
+  backstage-frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend.linux
+    image: backstage-frontend:linux
+    container_name: backstage-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    depends_on:
+      backstage-backend:
+        condition: service_healthy

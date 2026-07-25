@@ -37,6 +37,7 @@ backend:
     # host: 127.0.0.1
   csp:
     connect-src: ["'self'", 'http:', 'https:']
+    frame-src: ["'self'", 'http:', 'https:']
     # Content-Security-Policy directives follow the Helmet format: https://helmetjs.github.io/#reference
     # Default Helmet Content-Security-Policy values can be removed by setting the key to false
   cors:
@@ -82,6 +83,10 @@ proxy:
       headers:
         Authorization: 'Bearer ${GITHUB_TOKEN}'
         Accept: 'application/vnd.github.v3+json'
+
+    '/kdashm':
+      target: 'http://localhost:3500'
+      changeOrigin: true
 
 # Reference documentation http://backstage.io/docs/features/techdocs/configuration
 # Note: After experimenting with basic setup, use CI/CD to generate docs

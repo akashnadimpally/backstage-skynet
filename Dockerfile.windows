@@ -1,0 +1,54 @@
+# ========================================================
+# Windows Dockerfile for Backstage (backstage-skynet)
+# Windows Container build using Windows Server Core & Node
+# ========================================================
+
+# Stage 1: Build stage
+FROM mcr.microsoft.com/windows/servercore:ltsc2022 AS builder
+
+SHELL ["powershell", "-Command", "$ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue';"]
+
+ENV NODE_VERSION=20.11.1
+RUN Invoke-WebRequest -Uri "https://nodejs.org/dist/v$env:NODE_VERSION/node-v$env:NODE_VERSION-x64.msi" -OutFile node.msi ; \
+    Start-Process msiexec.exe -ArgumentList '/i', 'node.msi', '/quiet', '/norestart' -NoNewWindow -Wait ; \
+    Remove-Item node.msi
+
+WORKDIR C:/app
+
+COPY package.json yarn.lock .yarnrc.yml ./
+COPY .yarn .yarn
+COPY packages/app/package.json packages/app/package.json
+COPY packages/backend/package.json packages/backend/package.json
+
+RUN yarn install
+
+COPY . .
+
+RUN yarn tsc ; yarn build:all
+
+# Stage 2: Runtime stage
+FROM mcr.microsoft.com/windows/servercore:ltsc2022 AS runner
+
+SHELL ["powershell", "-Command", "$ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue';"]
+
+ENV NODE_VERSION=20.11.1
+RUN Invoke-WebRequest -Uri "https://nodejs.org/dist/v$env:NODE_VERSION/node-v$env:NODE_VERSION-x64.msi" -OutFile node.msi ; \
+    Start-Process msiexec.exe -ArgumentList '/i', 'node.msi', '/quiet', '/norestart' -NoNewWindow -Wait ; \
+    Remove-Item node.msi
+
+WORKDIR C:/app
+
+ENV NODE_ENV=production
+
+COPY --from=builder C:/app/package.json C:/app/yarn.lock C:/app/.yarnrc.yml ./
+COPY --from=builder C:/app/.yarn ./.yarn
+COPY --from=builder C:/app/node_modules ./node_modules
+COPY --from=builder C:/app/packages ./packages
+COPY --from=builder C:/app/app-config.yaml C:/app/app-config.production.yaml ./
+COPY --from=builder C:/app/catalog-info.yaml ./
+COPY --from=builder C:/app/examples ./examples
+COPY --from=builder C:/app/templates ./templates
+
+EXPOSE 3000 7007
+
+CMD ["node", "packages/backend"]

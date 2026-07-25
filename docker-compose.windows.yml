@@ -1,0 +1,61 @@
+version: '3.8'
+
+# ======================================================================
+# docker-compose.windows.yml — Backstage on Windows containers
+#
+# Services: backstage-backend, backstage-frontend
+#
+# Requires: Docker Desktop with Windows container mode enabled.
+#
+# Usage:
+#   # First build outside Docker (required by the backend Dockerfile):
+#   yarn install --immutable
+#   yarn tsc
+#   yarn build:backend
+#   yarn workspace app build
+#
+#   docker compose -f docker-compose.windows.yml up --build
+# ======================================================================
+
+services:
+  # -------------- Backstage Backend (API, Catalog, Scaffolder) ---------------
+  backstage-backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend.windows
+    image: backstage-backend:windows
+    container_name: backstage-backend-win
+    restart: unless-stopped
+    ports:
+      - "7007:7007"
+    environment:
+      NODE_ENV: production
+      NODE_OPTIONS: "--no-node-snapshot"
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      GITHUB_ORG: ${GITHUB_ORG:-}
+      POSTGRES_HOST: ${POSTGRES_HOST:-host.docker.internal}
+      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+      POSTGRES_USER: ${POSTGRES_USER:-backstage}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+    volumes:
+      - type: bind
+        source: ./app-config.yaml
+        target: C:/app/app-config.yaml
+        read_only: true
+      - type: bind
+        source: ./app-config.production.yaml
+        target: C:/app/app-config.production.yaml
+        read_only: true
+
+  # -------------- Backstage Frontend (serve static SPA) ---------------------
+  backstage-frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend.windows
+    image: backstage-frontend:windows
+    container_name: backstage-frontend-win
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backstage-backend

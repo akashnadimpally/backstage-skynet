@@ -3,9 +3,10 @@ import catalogPlugin from '@backstage/plugin-catalog/alpha';
 import { navModule } from './modules/nav';
 import { authModule } from './modules/auth';
 import { homeModule } from './modules/home';
+import { kdashmModule } from './modules/kdashm';
 
 export default createApp({
-  features: [catalogPlugin, navModule, authModule, homeModule],
+  features: [catalogPlugin, navModule, authModule, homeModule, kdashmModule],
 });
 
 
