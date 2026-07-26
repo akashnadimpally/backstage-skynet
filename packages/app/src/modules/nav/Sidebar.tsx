@@ -12,6 +12,7 @@ import MenuIcon from '@material-ui/icons/Menu';
 import SearchIcon from '@material-ui/icons/Search';
 import GitHubIcon from '@material-ui/icons/GitHub';
 import DashboardIcon from '@material-ui/icons/Dashboard';
+import CloudIcon from '@material-ui/icons/Cloud';
 import { SidebarSearchModal } from '@backstage/plugin-search';
 import { UserSettingsSignInAvatar } from '@backstage/plugin-user-settings';
 import { NotificationsSidebarItem } from '@backstage/plugin-notifications';
@@ -39,6 +40,7 @@ export const SidebarContent = NavContentBlueprint.make({
             {nav.take('page:scaffolder')}
             <SidebarItem icon={GitHubIcon} to="/github-org" text="GitHub Org" />
             <SidebarItem icon={DashboardIcon} to="/kdashm" text="Kubernetes" />
+            <SidebarItem icon={CloudIcon} to="/cloud" text="Cloud" />
             <SidebarDivider />
             <SidebarScrollWrapper>
               {nav.rest({ sortBy: 'title' })}

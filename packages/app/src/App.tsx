@@ -4,10 +4,12 @@ import { navModule } from './modules/nav';
 import { authModule } from './modules/auth';
 import { homeModule } from './modules/home';
 import { kdashmModule } from './modules/kdashm';
+import { cloudModule } from './modules/cloud';
 
 export default createApp({
-  features: [catalogPlugin, navModule, authModule, homeModule, kdashmModule],
+  features: [catalogPlugin, navModule, authModule, homeModule, kdashmModule, cloudModule],
 });
+
 
 
 
