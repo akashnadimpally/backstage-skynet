@@ -1,0 +1,30 @@
+# ======================================================================
+# app-config.docker.yaml — Docker-specific Backstage overrides
+#
+# Loaded after app-config.yaml when running inside Docker Compose.
+# Overrides service hostnames from localhost to Docker service names.
+# ======================================================================
+
+app:
+  baseUrl: http://localhost:3000
+
+backend:
+  baseUrl: http://localhost:7007
+  listen: ':7007'
+  cors:
+    origin: http://localhost:3000
+
+  database:
+    client: pg
+    connection:
+      host: postgres        # Docker service name (not localhost)
+      port: 5432
+      user: backstage
+      password: ${POSTGRES_PASSWORD}
+      database: backstage
+
+proxy:
+  endpoints:
+    '/kdashm':
+      target: 'http://kdashm:3500'   # Docker service name (not localhost)
+      changeOrigin: true

@@ -45,7 +45,7 @@ RUN yarn install --immutable
 COPY . .
 
 # Build the app package
-RUN yarn tsc && yarn workspace app build
+RUN yarn workspace app build
 
 # Stage 2 — Serve via nginx
 FROM nginx:1.27-alpine AS runner

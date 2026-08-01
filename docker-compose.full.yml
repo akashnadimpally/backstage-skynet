@@ -1,0 +1,117 @@
+# ======================================================================
+# docker-compose.full.yml — Full stack: Backstage + kdashm + Postgres
+#
+# All services share the `backstage-net` bridge network so hostnames
+# resolve correctly (e.g. "kdashm", "postgres", "backstage-backend").
+#
+# Usage (from backstage-skynet/ directory):
+#   docker compose -f docker-compose.full.yml --env-file .env up --build
+#
+# Access:
+#   Backstage UI      →  http://localhost:3000
+#   Backstage Backend →  http://localhost:7007
+#   kdashm            →  http://localhost:3500
+# ======================================================================
+
+services:
+
+  # ── PostgreSQL ──────────────────────────────────────────────────────
+  postgres:
+    image: postgres:17-alpine
+    container_name: backstage-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: backstage
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: backstage
+    ports:
+      - "5432:5432"
+    volumes:
+      - backstage_pg_data:/var/lib/postgresql/data
+    shm_size: 128mb
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U backstage -d backstage"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - backstage-net
+
+  # ── kdashm (Kubernetes Dashboard — Next.js) ─────────────────────────
+  kdashm:
+    build:
+      context: ../../kdashm
+      dockerfile: Dockerfile.linux
+    image: kdashm:local
+    container_name: kdashm
+    restart: unless-stopped
+    ports:
+      - "3500:3500"
+    environment:
+      NODE_ENV: production
+      PORT: 3500
+      HOSTNAME: "0.0.0.0"
+    networks:
+      - backstage-net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3500/ || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+  # ── Backstage Backend ────────────────────────────────────────────────
+  backstage-backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend.selfcontained
+    image: backstage-backend:local
+    container_name: backstage-backend
+    restart: unless-stopped
+    ports:
+      - "7007:7007"
+    environment:
+      NODE_ENV: production
+      NODE_OPTIONS: "--no-node-snapshot"
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      GITHUB_ORG: ${GITHUB_ORG:-}
+      AUTH_GITHUB_CLIENT_ID: ${AUTH_GITHUB_CLIENT_ID:-}
+      AUTH_GITHUB_CLIENT_SECRET: ${AUTH_GITHUB_CLIENT_SECRET:-}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kdashm:
+        condition: service_started
+    networks:
+      - backstage-net
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get({hostname:'localhost',port:7007,path:'/',timeout:5000},(r)=>{process.exit(r.statusCode>=200&&r.statusCode<400?0:1)}).on('error',()=>process.exit(1))"]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  # ── Backstage Frontend (nginx SPA) ────────────────────────────────────
+  backstage-frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend.linux
+    image: backstage-frontend:local
+    container_name: backstage-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    depends_on:
+      backstage-backend:
+        condition: service_healthy
+    networks:
+      - backstage-net
+
+networks:
+  backstage-net:
+    driver: bridge
+
+volumes:
+  backstage_pg_data:
